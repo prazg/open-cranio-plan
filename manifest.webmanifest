@@ -1,0 +1,20 @@
+{
+  "name": "OpenCranioPlan — Offline Cranial Trajectory, Neurotrauma & Hydrocephalus Suite",
+  "short_name": "OpenCranioPlan",
+  "description": "Zero-install, zero-PHI browser PWA for ruler-guided cranial trajectory planning, CT hematoma volumetry, Evans/FOHR hydrocephalus ratios, BOOTStraP LMIC neurotrauma triage, and 3D-printable STL burr-hole guides.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#090f19",
+  "theme_color": "#090f19",
+  "categories": ["medical", "utilities"],
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

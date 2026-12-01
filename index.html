@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090f19" />
+  <meta name="description" content="Zero-install, zero-PHI offline browser PWA for ruler-guided cranial trajectory planning, CT hematoma volumetry, Evans/FOHR hydrocephalus ratios, BOOTStraP LMIC neurotrauma triage, and 3D-printable STL burr-hole guides." />
+  <title>OpenCranioPlan — Offline Cranial Trajectory, Neurotrauma &amp; Hydrocephalus Suite</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <img src="./assets/icon.svg" alt="" class="brand-icon" />
+      <div>
+        <div class="brand-title">OpenCranioPlan</div>
+        <div class="brand-sub">Zero-Install Cranial Trajectory, Neurotrauma Volumetry &amp; STL Guide Suite</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Workspace sections">
+      <button class="nav-tab active" data-tab="load" role="tab" aria-selected="true">1. Load Scan</button>
+      <button class="nav-tab" data-tab="trajectory" role="tab" aria-selected="false">2. 3D Trajectory &amp; Ruler</button>
+      <button class="nav-tab" data-tab="volumetry" role="tab" aria-selected="false">3. Volumetry &amp; Hydro</button>
+      <button class="nav-tab" data-tab="triage" role="tab" aria-selected="false">4. Triage &amp; 3D STL Guide</button>
+      <button class="nav-tab" data-tab="report" role="tab" aria-selected="false">5. OR Sheet &amp; Refs</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span id="offline-pill" class="status-pill">● Offline-Ready / Zero-PHI</span>
+      <button id="btn-install-pwa" class="btn btn-sm btn-outline hidden">Install PWA</button>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- ==================== TAB 1: LOAD SCAN & CASE ==================== -->
+    <section id="tab-load" class="tab-panel active no-print">
+      <div class="grid-2-equal">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Load Local CT / MRI / Film Photo</h2>
+              <p class="muted">100% browser-local processing. DICOM patient-identity tags (group <code>0010</code>) are never read or stored.</p>
+            </div>
+            <span class="tag-pill warn">Zero-PHI Local Engine</span>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px">
+            <label class="field">
+              <span>De-Identified Case ID</span>
+              <input type="text" id="input-case-id" placeholder="e.g., TRAUMA-01" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>Target Procedure</span>
+              <select id="select-procedure">
+                <option value="evd">EVD / Ventriculostomy (Kocher's Point)</option>
+                <option value="edh">Acute EDH / SDH Craniotomy or Burr Hole</option>
+                <option value="ich">ICH Evacuation / Aspiration Trajectory</option>
+                <option value="shunt">VP Shunt Ventricular Catheterization</option>
+                <option value="biopsy">Stereotactic / Freehand Lesion Biopsy</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="drop-grid">
+            <label class="drop-box">
+              <div class="drop-icon">📂</div>
+              <strong>Load DICOM Folder (.dcm stack)</strong>
+              <span class="muted-sm">Select folder from hospital CD/USB (uncompressed Little-Endian CT/MRI)</span>
+              <input type="file" id="input-dicom-folder" webkitdirectory multiple hidden />
+            </label>
+
+            <label class="drop-box">
+              <div class="drop-icon">🧠</div>
+              <strong>Load NIfTI Volume (.nii / .nii.gz)</strong>
+              <span class="muted-sm">Native browser gzip decompression — calibrated mm spacing &amp; HU</span>
+              <input type="file" id="input-nifti-file" accept=".nii,.nii.gz,.gz" hidden />
+            </label>
+
+            <label class="drop-box">
+              <div class="drop-icon">📱</div>
+              <strong>Smartphone / Lightbox CT Photo</strong>
+              <span class="muted-sm">Open JPG/PNG film photo &amp; calibrate mm/px on printed scale bar</span>
+              <input type="file" id="input-photo-file" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <div id="active-volume-banner" class="info-banner" style="margin-top:14px">
+            <strong>Loaded Study:</strong> <span id="active-volume-title">—</span>
+            <div id="active-volume-specs" class="muted-sm">—</div>
+          </div>
+
+          <div class="action-row" style="margin-top:14px">
+            <button id="btn-goto-trajectory" class="btn btn-primary btn-lg">Open 3D Trajectory &amp; Ruler Planner →</button>
+            <button id="btn-goto-volumetry" class="btn btn-outline">Go to Volumetry &amp; Hydrocephalus →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Instant 3D Clinical CT Phantoms (Training &amp; Validation)</h2>
+              <p class="muted">Calibrated 128×128×64 Hounsfield Unit CT volumes synthesized locally so you can test every tool immediately without patient files.</p>
+            </div>
+            <span class="tag-pill ok">Built-In 3D HU Phantoms</span>
+          </div>
+
+          <div id="demo-cards" class="demo-cards"></div>
+
+          <div class="card-subpanel" style="margin-top:14px">
+            <div class="section-label">HOW THIS REPLACES $250K–$500K CLOSED WORKSTATIONS</div>
+            <ul class="compact-list">
+              <li><strong>Ruler-Guided Navigation:</strong> Outputs scalp cm coordinates posterior to Nasion, lateral to Midline, superior to Tragus, exact depth &amp; coronal/sagittal tilt angles for a <strong>$1 sterile ruler &amp; protractor</strong>.</li>
+              <li><strong>Dual Bleed Volumetry:</strong> Compares 1-click <strong>50–80 HU 3D voxel segmentation</strong> against rapid bedside <strong>ABC/2</strong> plus perpendicular <strong>Midline Shift</strong>.</li>
+              <li><strong>Offline STL Burr-Hole Guide:</strong> Generates a watertight, catheter-slotted <strong>.stl</strong> guide for any $300 desktop 3D printer.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 3D TRAJECTORY & RULER NAV ==================== -->
+    <section id="tab-trajectory" class="tab-panel no-print">
+      <div class="mpr-toolbar">
+        <div class="tool-group">
+          <span class="section-label">CLICK TO PLACE LANDMARK:</span>
+          <button class="pill-btn active" data-lm-mode="tgt">🎯 Target (TGT)</button>
+          <button class="pill-btn" data-lm-mode="ent">📍 Scalp Entry (ENT)</button>
+          <button class="pill-btn" data-lm-mode="nas">1. Nasion (NAS)</button>
+          <button class="pill-btn" data-lm-mode="trg">2. Tragus/EAM (TRG)</button>
+          <button class="pill-btn" data-lm-mode="mid">3. Midline (MID)</button>
+          <button class="pill-btn" data-lm-mode="crosshair">✛ Scroll/Inspect</button>
+        </div>
+
+        <div class="tool-group">
+          <button id="btn-auto-kocher" class="btn btn-xs btn-primary" title="Project standard Kocher's EVD entry onto skull surface">Auto Kocher's (EVD)</button>
+          <button id="btn-auto-ortho" class="btn btn-xs btn-outline" title="Project shortest orthogonal scalp entry above target">Auto Orthogonal Entry</button>
+          <select id="select-ct-window" class="select-compact" aria-label="CT Window Preset">
+            <option value="brain">Brain (W:80 L:40)</option>
+            <option value="blood">Blood / SDH (W:200 L:80)</option>
+            <option value="bone">Bone (W:2000 L:500)</option>
+            <option value="auto">Auto / MRI</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="traj-workspace">
+        <!-- LEFT: 3-PLANE SYNCHRONIZED MPR VIEWER -->
+        <div class="mpr-column">
+          <div class="mpr-grid">
+            <div class="mpr-pane axial-pane">
+              <div class="pane-head">
+                <strong>AXIAL (R ← → L)</strong>
+                <span id="lbl-axial-slice" class="muted-sm">Z: —</span>
+                <span id="lbl-cursor-hu" class="hu-chip">HU: —</span>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="canvas-axial" width="384" height="384"></canvas>
+              </div>
+              <input type="range" id="slider-z" class="slice-slider" min="0" max="63" value="32" aria-label="Axial slice" />
+            </div>
+
+            <div class="mpr-side-stack">
+              <div class="mpr-pane">
+                <div class="pane-head">
+                  <strong>CORONAL (R ← → L)</strong>
+                  <span id="lbl-coronal-slice" class="muted-sm">Y: —</span>
+                </div>
+                <div class="canvas-wrap-sm">
+                  <canvas id="canvas-coronal" width="320" height="240"></canvas>
+                </div>
+                <input type="range" id="slider-y" class="slice-slider" min="0" max="127" value="64" aria-label="Coronal slice" />
+              </div>
+
+              <div class="mpr-pane">
+                <div class="pane-head">
+                  <strong>SAGITTAL (ANT ← → POST)</strong>
+                  <span id="lbl-sagittal-slice" class="muted-sm">X: —</span>
+                </div>
+                <div class="canvas-wrap-sm">
+                  <canvas id="canvas-sagittal" width="320" height="240"></canvas>
+                </div>
+                <input type="range" id="slider-x" class="slice-slider" min="0" max="127" value="64" aria-label="Sagittal slice" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: $1 RULER & PROTRACTOR CRANIOMETRIC CARD -->
+        <div class="readout-column">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Ruler-Guided Scalp &amp; Trajectory Plan</h2>
+                <p class="muted">Transfer directly to scalp with a sterile paper ruler &amp; protractor.</p>
+              </div>
+              <span id="plan-side-badge" class="tag-pill ok">—</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-box kpi-highlight">
+                <div class="kpi-label">INSERTION DEPTH</div>
+                <div id="kpi-depth" class="kpi-val">— cm</div>
+                <div id="kpi-skull" class="kpi-sub">Skull thickness: —</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">POSTERIOR TO NASION (ARC)</div>
+                <div id="kpi-nasion" class="kpi-val">— cm</div>
+                <div id="kpi-nasion-ap" class="kpi-sub">Straight AP: —</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">LATERAL FROM MIDLINE</div>
+                <div id="kpi-lateral" class="kpi-val">— cm</div>
+                <div id="kpi-side-sub" class="kpi-sub">Keep ≥2.5 cm from SSS</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">SUPERIOR TO TRAGUS / OM</div>
+                <div id="kpi-tragus" class="kpi-val">— cm</div>
+                <div id="kpi-tragus-ap" class="kpi-sub">Ant/Post to EAM: —</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">CORONAL ANGLE (TILT)</div>
+                <div id="kpi-coronal" class="kpi-val">—</div>
+                <div class="kpi-sub">Medial/Lateral vs vertical</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">SAGITTAL ANGLE (TILT)</div>
+                <div id="kpi-sagittal" class="kpi-val">—</div>
+                <div class="kpi-sub">Ant/Post vs vertical</div>
+              </div>
+            </div>
+
+            <div id="trajectory-warnings" class="warning-stack"></div>
+
+            <div class="landmark-table-box">
+              <div class="section-label" style="margin-bottom:6px">PLACED 3D FIDUCIALS (CLICK ANY PLANE TO UPDATE)</div>
+              <div id="landmark-chips" class="landmark-chips"></div>
+            </div>
+
+            <div class="action-row" style="margin-top:12px">
+              <button id="btn-send-to-stl" class="btn btn-primary">Generate 3D .STL Guide →</button>
+              <button id="btn-clear-landmarks" class="btn btn-outline btn-xs">Reset Pins</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VOLUMETRY & HYDROCEPHALUS ==================== -->
+    <section id="tab-volumetry" class="tab-panel no-print">
+      <div class="mpr-toolbar">
+        <div class="tool-group">
+          <span class="section-label">MEASUREMENT TOOL:</span>
+          <button class="pill-btn active" data-vol-tool="hu_seed">🩸 3D Blood Seed (50–80 HU)</button>
+          <button class="pill-btn" data-vol-tool="abc_a">📏 ABC/2 Length (A)</button>
+          <button class="pill-btn" data-vol-tool="abc_b">📏 ABC/2 Width (B)</button>
+          <button class="pill-btn" data-vol-tool="mls">↔ Midline Shift (3 pts)</button>
+          <button class="pill-btn" data-vol-tool="evans_f">💧 Frontal Horn (F)</button>
+          <button class="pill-btn" data-vol-tool="evans_o">💧 Occipital Horn (O)</button>
+          <button class="pill-btn" data-vol-tool="evans_bp">💧 Biparietal Skull (BP)</button>
+          <button class="pill-btn" data-vol-tool="photo_cal">📐 Calibrate Photo Scale</button>
+        </div>
+        <div class="tool-group">
+          <button id="btn-clear-vol-overlays" class="btn btn-xs btn-outline">Clear Overlays</button>
+        </div>
+      </div>
+
+      <div class="vol-workspace">
+        <div class="card">
+          <div class="pane-head">
+            <strong id="vol-tool-instruction">Click inside the bright acute hematoma on the axial CT to run 3D 50–80 HU region growing.</strong>
+            <span id="lbl-vol-slice" class="muted-sm">Slice Z: —</span>
+          </div>
+          <div class="canvas-wrap-large">
+            <canvas id="canvas-vol" width="480" height="480"></canvas>
+          </div>
+          <input type="range" id="slider-vol-z" class="slice-slider" min="0" max="63" value="32" aria-label="Volumetry axial slice" />
+        </div>
+
+        <div class="vol-results-col">
+          <!-- 1. 3D HU Blood Volumetry -->
+          <div class="card">
+            <div class="card-header">
+              <h2>1. Semi-Automated 3D HU Hematoma Volumetry</h2>
+              <span id="badge-hu-vol" class="tag-pill ok">— mL</span>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Lower Blood Threshold (HU)</span>
+                <input type="number" id="input-hu-min" value="48" min="-100" max="200" />
+              </label>
+              <label class="field">
+                <span>Upper Blood Threshold (HU)</span>
+                <input type="number" id="input-hu-max" value="92" min="20" max="300" />
+              </label>
+            </div>
+            <div id="hu-seg-summary" class="muted" style="margin-top:8px">Click inside acute clot on the CT canvas to segment in 3D across all slices.</div>
+          </div>
+
+          <!-- 2. ABC/2 Ellipsoid Calculator -->
+          <div class="card">
+            <div class="card-header">
+              <h2>2. Bedside ABC/2 Volume (Kothari Method)</h2>
+              <span id="badge-abc2-vol" class="tag-pill ok">— mL</span>
+            </div>
+            <div class="form-grid-3">
+              <label class="field">
+                <span>A: Max Length (cm)</span>
+                <input type="number" id="input-abc-a" step="0.1" min="0" value="0" />
+              </label>
+              <label class="field">
+                <span>B: Perp. Width (cm)</span>
+                <input type="number" id="input-abc-b" step="0.1" min="0" value="0" />
+              </label>
+              <label class="field">
+                <span>C: Height / Slices (cm)</span>
+                <input type="number" id="input-abc-c" step="0.1" min="0" value="4.0" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. Midline Shift & Hydrocephalus -->
+          <div class="card">
+            <div class="card-header">
+              <h2>3. Midline Shift &amp; Hydrocephalus Ratios</h2>
+              <span id="badge-mls" class="tag-pill ok">MLS: —</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">MIDLINE SHIFT (BTF ≥5mm)</div>
+                <div id="kpi-mls-val" class="kpi-val">— mm</div>
+                <div id="kpi-mls-dir" class="kpi-sub">Click ant falx → post falx → septum</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">EVANS' INDEX (≥0.30)</div>
+                <div id="kpi-evans-val" class="kpi-val">—</div>
+                <div id="kpi-evans-sub" class="kpi-sub">F / BP</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">FOHR (&gt;0.37 PEDIATRIC)</div>
+                <div id="kpi-fohr-val" class="kpi-val">—</div>
+                <div id="kpi-fohr-sub" class="kpi-sub">(F + O) / (2 × BP)</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">PHOTO SCALE CALIBRATION</div>
+                <div id="kpi-photo-scale" class="kpi-val">Native DICOM</div>
+                <div class="kpi-sub">Use "Calibrate Photo Scale" for film JPGs</div>
+              </div>
+            </div>
+            <div class="action-row" style="margin-top:10px">
+              <button id="btn-push-to-triage" class="btn btn-primary btn-sm">Sync Measurements to Trauma Triage →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: TRIAGE & 3D STL GUIDE ==================== -->
+    <section id="tab-triage" class="tab-panel no-print">
+      <div class="grid-2-equal">
+        <!-- LEFT: ROTTERDAM, MARSHALL, ICH SCORE & BOOTSTRAP LMIC -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Neurotrauma &amp; ICH Triage (BTF + BOOTStraP LMIC)</h2>
+              <p class="muted">Combines Rotterdam CT, ICH Score, BTF evacuation criteria, and LMIC resource-stratified pathways.</p>
+            </div>
+            <span id="badge-btf-status" class="tag-pill ok">Assess Inputs</span>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Primary Pathology</span>
+              <select id="triage-lesion">
+                <option value="edh">Acute Epidural Hematoma (EDH)</option>
+                <option value="sdh">Acute Subdural Hematoma (SDH)</option>
+                <option value="ich">Intraparenchymal Hemorrhage (ICH)</option>
+                <option value="hydrocephalus">Acute Hydrocephalus / Ventriculomegaly</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Glasgow Coma Scale (GCS 3–15)</span>
+              <input type="number" id="triage-gcs" min="3" max="15" value="11" />
+            </label>
+
+            <label class="field">
+              <span>Hematoma Volume (mL)</span>
+              <input type="number" id="triage-vol" step="0.5" min="0" value="46" />
+            </label>
+
+            <label class="field">
+              <span>Max Clot Thickness (mm)</span>
+              <input type="number" id="triage-thick" step="0.5" min="0" value="22" />
+            </label>
+
+            <label class="field">
+              <span>Midline Shift (mm)</span>
+              <input type="number" id="triage-mls" step="0.5" min="0" value="11" />
+            </label>
+
+            <label class="field">
+              <span>Basal Cisterns (Rotterdam)</span>
+              <select id="triage-cisterns">
+                <option value="0">Normal (0 pts)</option>
+                <option value="1" selected>Compressed (1 pt)</option>
+                <option value="2">Absent / Effaced (2 pts)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="check-row-grid" style="margin-top:10px">
+            <label class="toggle-row"><input type="checkbox" id="triage-tsah" /> <span>tSAH or IVH Present</span></label>
+            <label class="toggle-row"><input type="checkbox" id="triage-infra" /> <span>Infratentorial / Posterior Fossa</span></label>
+            <label class="toggle-row"><input type="checkbox" id="triage-age80" /> <span>Age ≥ 80 years</span></label>
+            <label class="toggle-row"><input type="checkbox" id="triage-hydro" /> <span>Acute Hydrocephalus</span></label>
+          </div>
+
+          <div id="btf-alert-box" class="alert-box hidden" style="margin-top:12px"></div>
+
+          <div class="kpi-grid" style="margin-top:12px">
+            <div class="kpi-box">
+              <div class="kpi-label">ROTTERDAM CT SCORE</div>
+              <div id="score-rotterdam" class="kpi-val">— / 6</div>
+              <div id="score-rotterdam-mort" class="kpi-sub">6-mo mortality: —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">ICH SCORE</div>
+              <div id="score-ich" class="kpi-val">— / 6</div>
+              <div id="score-ich-mort" class="kpi-sub">30-day mortality: —</div>
+            </div>
+          </div>
+
+          <div class="card-subpanel" style="margin-top:14px">
+            <div class="card-header" style="margin-bottom:8px">
+              <span class="section-label">BOOTStraP LMIC RESOURCE-STRATIFIED PROTOCOL</span>
+              <select id="select-bootstrap-tier" class="select-compact">
+                <option value="tier1_district">Tier 1: District Hospital (No CT)</option>
+                <option value="tier2_ct_no_icp" selected>Tier 2: CT + OR, No ICP Bolt (BEST-TRIP)</option>
+                <option value="tier3_icu_icp">Tier 3: Neuro-ICU + ICP Monitor (BTF)</option>
+              </select>
+            </div>
+            <ul id="bootstrap-actions-list" class="compact-list"></ul>
+          </div>
+        </div>
+
+        <!-- RIGHT: 3D-PRINTABLE SLOTTED BURR-HOLE ANGLE GUIDE (.STL) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>3D-Printable Slotted Burr-Hole Angle Guide (.STL)</h2>
+              <p class="muted">Generates a watertight, catheter-releasing C-slotted trajectory guide with an anterior Nasion pointer for any $300 desktop 3D printer.</p>
+            </div>
+            <span id="stl-tri-badge" class="tag-pill ok">— tris</span>
+          </div>
+
+          <div class="stl-preview-wrap">
+            <canvas id="canvas-stl" width="460" height="300"></canvas>
+            <div class="stl-hint">Drag to rotate 3D mesh • Posterior C-slot enables safe guide removal over EVD catheter</div>
+          </div>
+
+          <div class="form-grid" style="margin-top:12px">
+            <label class="field">
+              <span>Coronal Tilt Angle (°)</span>
+              <input type="number" id="stl-coronal" step="0.5" min="-38" max="38" value="12" />
+            </label>
+            <label class="field">
+              <span>Sagittal Tilt Angle (°)</span>
+              <input type="number" id="stl-sagittal" step="0.5" min="-38" max="38" value="8" />
+            </label>
+            <label class="field">
+              <span>Instrument / Catheter Bore</span>
+              <select id="stl-bore">
+                <option value="3.8">10 Fr EVD Catheter (3.8 mm bore)</option>
+                <option value="4.4">12 Fr EVD / Shunt Introducer (4.4 mm)</option>
+                <option value="2.6">Brain Biopsy Needle (2.6 mm)</option>
+                <option value="5.2">Wide Cannula / Endoscope (5.2 mm)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Baseplate / Tower (mm)</span>
+              <select id="stl-size">
+                <option value="36x26">Standard Cranial Tripod (36 × 26 mm)</option>
+                <option value="30x22">Pediatric Compact (30 × 22 mm)</option>
+                <option value="42x32">Deep Trajectory Tall (42 × 32 mm)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="action-row" style="margin-top:14px">
+            <button id="btn-download-stl" class="btn btn-primary btn-lg">⬇ Download Binary .STL Guide</button>
+            <button id="btn-sync-stl-from-plan" class="btn btn-outline btn-sm">Sync Angles from Tab 2</button>
+          </div>
+
+          <div class="qc-warning" style="margin-top:12px">
+            <strong>Prototyping &amp; Sterilization Note:</strong> Intended for surgical simulation, research, and institutional prototyping. Any clinical use requires biocompatible medical-grade resin/filament validation, sterilization protocol verification, and local regulatory approval.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: OR SHEET & VERIFIED REFS ==================== -->
+    <section id="tab-report" class="tab-panel">
+      <div class="export-toolbar no-print">
+        <div class="export-group">
+          <button id="btn-print-sheet" class="btn btn-primary">🖨️ Print / Save 1-Page OR Sheet (PDF)</button>
+          <button id="btn-export-stl-tab5" class="btn btn-outline">⬇ Download Guide .STL</button>
+          <button id="btn-export-json" class="btn btn-outline">⬇ Export Case JSON</button>
+        </div>
+      </div>
+
+      <div id="report-preview" class="report-preview-wrap"></div>
+
+      <div class="card no-print" style="margin-top:18px">
+        <div class="card-header">
+          <div>
+            <h2>Verified Peer-Reviewed References (PubMed)</h2>
+            <p class="muted">Every PMID below is verified directly against PubMed and stored offline for air-gapped clinical reference.</p>
+          </div>
+        </div>
+        <div id="references-list" class="references-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
